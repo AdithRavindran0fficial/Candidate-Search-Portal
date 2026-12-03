@@ -13,7 +13,7 @@ namespace Candidate_Search_Portal.Repository.CandidateRepo
         {
             appDbContext = appDb;
         }
-        public async Task<CandidateRespdto> GetCandidateAsync(string search, int currentPage, int perPage, int userId,string Gender,int minAge,int maxAge,string location,string[]? education, DateTime? createdFrom,DateTime? createdTo,DateTime? lastLoginFrom,DateTime? lastLoginTo)
+       public async Task<CandidateRespdto> GetCandidateAsync(string search, int currentPage, int perPage, int userId, string Gender, int minAge, int maxAge, string location, string[]? education, DateTime? createdFrom, DateTime? createdTo, DateTime? lastLoginFrom, DateTime? lastLoginTo, string sortBy, string sortOrder)
         {
             var query = appDbContext.Candidates.Where(c => c.UserId != userId);
             
@@ -80,27 +80,52 @@ namespace Candidate_Search_Portal.Repository.CandidateRepo
                     c.LastLogin.HasValue &&
                     c.LastLogin.Value < endDate);
             }
+            sortBy = string.IsNullOrWhiteSpace(sortBy)? "createdAt": sortBy.Trim();
 
+            sortOrder = string.IsNullOrWhiteSpace(sortOrder)? "desc": sortOrder.Trim().ToLowerInvariant();
+
+            bool descending = sortOrder == "desc";
+
+            IOrderedQueryable<Candidate> orderedQuery =
+                sortBy.ToLowerInvariant() switch
+                {
+                    "createdat" => descending
+                        ? query.OrderByDescending(c => c.CreatedAt)
+                        : query.OrderBy(c => c.CreatedAt),
+
+                    "lastloginat" => descending
+                         ? query.OrderBy(c => c.LastLogin == null)
+                                    .ThenByDescending(c => c.LastLogin)
+                         : query.OrderBy(c => c.LastLogin == null)
+                            .ThenBy(c => c.LastLogin),
+
+                    "age" => descending
+                        ? query.OrderBy(c => c.DOB)
+                        : query.OrderByDescending(c => c.DOB),
+
+                    _ => throw new ArgumentException("Invalid sort field.")
+                };
+
+            orderedQuery = orderedQuery.ThenBy(c => c.CandidateId);
 
             var totalCount = await query.CountAsync();
             var totalPages = (int)Math.Ceiling((double)totalCount / perPage);
-            var list = await query
-                        .OrderByDescending(c => c.CreatedAt)
-                        .Skip((currentPage - 1) * perPage)
-                        .Take(perPage)
-                        .Select(c => new CandidateDto
-                                    {
-                                        CandidateId = c.CandidateId,
-                                        Name = c.Name,
-                                        Address = c.Address,
-                                        Location = c.Location,
-                                        DOB = c.DOB,
-                                        Education = c.Education,
-                                        Gender = c.Gender,
-                                        CreatedAt = c.CreatedAt,
-                                        LastLogin = c.LastLogin
-                                    })
-                                    .ToListAsync();
+            var list = await orderedQuery
+                            .Skip((currentPage - 1) * perPage)
+                            .Take(perPage)
+                            .Select(c => new CandidateDto
+                            {
+                                CandidateId = c.CandidateId,
+                                Name = c.Name,
+                                Address = c.Address,
+                                Location = c.Location,
+                                DOB = c.DOB,
+                                Education = c.Education,
+                                Gender = c.Gender,
+                                CreatedAt = c.CreatedAt,
+                                LastLogin = c.LastLogin
+                            })
+                            .ToListAsync();
             return new CandidateRespdto
             {
                 Candidates = list,

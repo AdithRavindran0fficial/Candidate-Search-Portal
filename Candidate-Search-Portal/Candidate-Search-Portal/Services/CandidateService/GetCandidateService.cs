@@ -2,6 +2,8 @@
 using Candidate_Search_Portal.Common.Exceptions;
 using Candidate_Search_Portal.DTO.CandidateDTO;
 using Candidate_Search_Portal.Repository.CandidateRepo;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using System.Globalization;
 
 namespace Candidate_Search_Portal.Services.CandidateService
 {
@@ -13,7 +15,7 @@ namespace Candidate_Search_Portal.Services.CandidateService
         {
             _candidateRepo = candidateRepo;
         }
-      public async Task<ApiResponse<CandidateRespdto>> GetCandidateAsync(string search, int currentPage, int perPage, int userId, string gender, int minAge, int maxAge, string location, string? education, DateTime? createdFrom, DateTime? createdTo, DateTime? lastLoginFrom, DateTime? lastLoginTo)
+      public async Task<ApiResponse<CandidateRespdto>> GetCandidateAsync(string search, int currentPage, int perPage, int userId, string gender, int minAge, int maxAge, string location, string? education, DateTime? createdFrom, DateTime? createdTo, DateTime? lastLoginFrom, DateTime? lastLoginTo,string? sortBy,string? sortOrder)
        {
             if (currentPage < 1)
             {
@@ -56,6 +58,35 @@ namespace Candidate_Search_Portal.Services.CandidateService
                 throw new BadRequestException(
                     "Last login from date cannot be later than last login to date.");
             }
+
+
+            var allowedSortFields = new[]
+                    {
+                        "createdAt",
+                        "lastLoginAt",
+                        "age"
+                    };
+            sortBy = string.IsNullOrWhiteSpace(sortBy)
+                        ? "createdAt"
+                        : sortBy.Trim();
+
+            sortOrder = string.IsNullOrWhiteSpace(sortOrder)
+                            ? "desc"
+                            : sortOrder.Trim().ToLowerInvariant();
+
+            if (!allowedSortFields.Contains(
+                    sortBy,
+                    StringComparer.OrdinalIgnoreCase))
+            {
+                throw new BadRequestException("Invalid sortBy field.");
+            }
+
+            if (sortOrder != "asc" && sortOrder != "desc")
+            {
+                throw new BadRequestException(
+                    "sortOrder must be asc or desc.");
+            }
+
             var data =  await _candidateRepo.GetCandidateAsync(
                 search,
                 currentPage,
@@ -65,7 +96,7 @@ namespace Candidate_Search_Portal.Services.CandidateService
                 minAge,
                 maxAge,
                 location,
-                educations,createdFrom,createdTo,lastLoginFrom,lastLoginTo
+                educations,createdFrom,createdTo,lastLoginFrom,lastLoginTo,sortBy,sortOrder
             );
             return ApiResponse<CandidateRespdto>.SuccessResponse(data, "Success");
 
