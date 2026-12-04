@@ -1,0 +1,41 @@
+﻿services:
+  postgres:
+    image: postgres:17
+    container_name: candidate-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: candidate_user
+      POSTGRES_PASSWORD: candidate_password
+      POSTGRES_DB: candidate_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U candidate_user -d candidate_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: candidate-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: 8080
+      ConnectionStrings__defaultConnection: "Host=postgres;Port=5432;Database=candidate_db;Username=candidate_user;Password=candidate_password"
+      Jwt__Key: "YourVeryLongSecretKeyAtLeast32Characters!"
+      Jwt__Issuer: "CandidateSearchPortal"
+      Jwt__Audience: "CandidateSearchPortalUsers"
+      Jwt__ExpiryMinutes: "60"
+    ports:
+      - "7188:8080"
+
+volumes:
+  postgres_data:
