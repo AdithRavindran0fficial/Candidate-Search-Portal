@@ -1,0 +1,19 @@
+# .NET
+**/bin/
+**/obj/
+.vs/
+
+# React
+**/node_modules/
+**/dist/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Secrets
+**/appsettings.Development.json
+
+# IDE
+.vscode/
