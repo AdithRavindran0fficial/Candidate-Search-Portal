@@ -28,6 +28,16 @@ builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<IGetCandidateService, GetCandidateService>();
 builder.Services.AddScoped<ICandidateRepo, CandidateRepo>();
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowReactApp", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:5173")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
 
 var connectionString = builder.Configuration
     .GetConnectionString("defaultConnection");
@@ -102,6 +112,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseCors("AllowReactApp");
 
 app.UseMiddleware<ExceptionMiddleware>();
 app.UseAuthentication();
