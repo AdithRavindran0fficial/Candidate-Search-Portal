@@ -19,7 +19,7 @@ namespace Candidate_Search_Portal.Repository.CandidateRepo
             
             if (!string.IsNullOrEmpty(search))
             {
-                query = query.Where(c => c.Name.Contains(search));
+                query = query.Where(c => EF.Functions.ILike(c.Name, $"%{search}%"));
             }
             if (!string.IsNullOrEmpty(Gender))
             {
